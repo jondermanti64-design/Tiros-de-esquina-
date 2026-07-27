@@ -1,1 +1,121 @@
 
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Tiros de Esquina Pro</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #0e1117; color: #fff; padding: 20px; max-width: 600px; margin: auto; }
+        h2 { color: #ff4b4b; text-align: center; }
+        .card { background: #262730; padding: 15px; border-radius: 8px; margin-bottom: 15px; }
+        label { display: block; margin-top: 10px; font-weight: bold; }
+        select, input { width: 100%; padding: 8px; margin-top: 5px; background: #111; color: #fff; border: 1px solid #444; border-radius: 4px; box-sizing: border-box; }
+        button { background: #ff4b4b; color: white; border: none; padding: 10px; width: 100%; font-size: 16px; font-weight: bold; border-radius: 4px; cursor: pointer; margin-top: 15px; }
+        button:hover { background: #ff2222; }
+        table { width: 100%; margin-top: 15px; border-collapse: collapse; }
+        th, td { border: 1px solid #444; padding: 8px; text-align: center; }
+        th { background: #333; }
+    </style>
+</head>
+<body>
+
+    <h2>Calculadora de Tiros de Esquina Pro</h2>
+
+    <div class="card">
+        <h3>Configuración del Partido</h3>
+        <label>Formación Local:</label>
+        <select id="formLocal">
+            <option value="1.2">4-3-3 (Ofensiva / Muchos Córners)</option>
+            <option value="1.1">4-2-3-1 (Muy usada / Juego exterior)</option>
+            <option value="1.15">3-5-2 (Carrileros profundos)</option>
+            <option value="1.25">3-4-3 (Ultra ofensiva / Extremos punzantes)</option>
+            <option value="1.0" selected>4-4-2 (Equilibrio clásico)</option>
+            <option value="0.8">5-3-2 (Defensiva / Pocos córners)</option>
+        </select>
+
+        <label>Formación Visitante:</label>
+        <select id="formVisit">
+            <option value="1.2">4-3-3 (Ofensiva / Muchos Córners)</option>
+            <option value="1.1">4-2-3-1 (Muy usada / Juego exterior)</option>
+            <option value="1.15">3-5-2 (Carrileros profundos)</option>
+            <option value="1.25">3-4-3 (Ultra ofensiva / Extremos punzantes)</option>
+            <option value="1.0" selected>4-4-2 (Equilibrio clásico)</option>
+            <option value="0.8">5-3-2 (Defensiva / Pocos córners)</option>
+        </select>
+
+        <label>Córners Promedio Local (últimos partidos):</label>
+        <input type="number" id="promLocal" value="5.5" step="0.1">
+
+        <label>Córners Promedio Visitante (últimos partidos):</label>
+        <input type="number" id="promVisit" value="4.5" step="0.1">
+
+        <button onclick="calcular()">Calcular Probabilidades</button>
+    </div>
+
+    <div class="card" id="resultado" style="display:none;">
+        <h3>Resultados del Análisis</h3>
+        <p id="esperados"></p>
+        <table>
+            <thead>
+                <tr>
+                    <th>Línea de Córners</th>
+                    <th>Probabilidad Over (Más de)</th>
+                    <th>Probabilidad Under (Menos de)</th>
+                </tr>
+            </thead>
+            <tbody id="tablaResultados"></tbody>
+        </table>
+    </div>
+
+<script>
+function factorial(n) {
+    if (n === 0 || n === 1) return 1;
+    let acumulado = 1;
+    for (let i = 2; i <= n; i++) acumulado *= i;
+    return acumulado;
+}
+
+function poisson(k, lambda) {
+    return (Math.exp(-lambda) * Math.pow(lambda, k)) / factorial(k);
+}
+
+function calcular() {
+    let fLocal = parseFloat(document.getElementById('formLocal').value);
+    let fVisit = parseFloat(document.getElementById('formVisit').value);
+    let pLocal = parseFloat(document.getElementById('promLocal').value);
+    let pVisit = parseFloat(document.getElementById('promVisit').value);
+
+    let lambdaLocal = pLocal * (fLocal / 1.0);
+    let lambdaVisit = pVisit * (fVisit / 1.0);
+    let totalEsperado = lambdaLocal + lambdaVisit;
+
+    document.getElementById('esperados').innerHTML = `<b>Córners Esperados Local:</b> ${lambdaLocal.toFixed(2)}<br><b>Córners Esperados Visitante:</b> ${lambdaVisit.toFixed(2)}<br><b>Total Esperado en el Partido:</b> ${totalEsperado.toFixed(2)}`;
+
+    let lineas = [7.5, 8.5, 9.5, 10.5, 11.5];
+    let html = '';
+
+    lineas.forEach(linea => {
+        let probUnder = 0;
+        for (let i = 0; i <= Math.floor(linea); i++) {
+            for (let j = 0; j <= Math.floor(linea) - i; j++) {
+                probUnder += poisson(i, lambdaLocal) * poisson(j, lambdaVisit);
+            }
+        }
+        let probOver = (1 - probUnder) * 100;
+        probUnder = probUnder * 100;
+
+        html += `<tr>
+            <td>+${linea} / -${linea}</td>
+            <td style="color:${probOver > 50 ? '#4CAF50' : '#fff'}">${probOver.toFixed(1)}%</td>
+            <td style="color:${probUnder > 50 ? '#4CAF50' : '#fff'}">${probUnder.toFixed(1)}%</td>
+        </tr>`;
+    });
+
+    document.getElementById('tablaResultados').innerHTML = html;
+    document.getElementById('resultado').style.display = 'block';
+}
+</script>
+
+</body>
+</html>
